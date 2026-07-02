@@ -1,0 +1,49 @@
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD: devpassword
+      POSTGRES_DB: enviro
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/001-schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d enviro"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    ports:
+      - "9191:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+
+  enviro-ingest:
+    build: .
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+    environment:
+      LISTEN_ADDR: ":8080"
+      METRICS_ADDR: ":9090"
+      DB_URL: "postgres://postgres:devpassword@timescaledb:5432/enviro?sslmode=disable"
+      DB_MAX_CONNS: "5"
+      MAX_BATCH_SIZE: "1000"
+      MAX_BODY_BYTES: "5242880"
+      RATE_LIMIT_CAPACITY: "100"
+      RATE_LIMIT_REFILL_PER_SEC: "10"
+      RATE_LIMIT_EVICT_TTL: "1h"
+      STALENESS_WINDOW: "30m"
+      FUTURE_TOLERANCE: "1m"
+      BUFFER_MAX_SIZE: "500"
+      BUFFER_FLUSH_INTERVAL: "5s"
+      BUFFER_MAX_RETRIES: "3"
+      SHUTDOWN_TIMEOUT: "15s"
+    depends_on:
+      timescaledb:
+        condition: service_healthy

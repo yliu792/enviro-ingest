@@ -1,0 +1,20 @@
+# Binaries
+/enviro-ingest
+
+# Coverage
+coverage.out
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+buffer_test.go
+ratelimiter_test.go
+validator_test.go
+handler_test.go
+enviro-ingest-design-doc.md
+enviro-ingest-design-doc.md.pdf
